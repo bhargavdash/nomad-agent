@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 from app.graph.pipeline import run_pipeline  # noqa: E402
 from app.schemas import TripParams  # noqa: E402
 
-FIXTURE = ROOT | "tests" | "fixtures" | "sample_trip.json"
+FIXTURE = ROOT / "tests" / "fixtures" / "sample_trip.json"
 
 
 async def main() -> None:

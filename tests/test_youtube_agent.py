@@ -109,11 +109,16 @@ def test_build_queries_returns_destination_agnostic_queries() -> None:
     assert 3 <= len(queries) <= 5
 
 
-def test_build_queries_uses_first_vibe_when_present() -> None:
+def test_build_queries_are_vibe_agnostic_in_broad_mode() -> None:
+    # L0 broad-mode: user-specific vibes are applied at read time by pool_filter.py.
     trip = _trip(vibes=["nightlife", "beaches"])
     signals = extract_signals(trip)
     queries = _build_queries(trip, signals)
-    assert any(q.endswith("nightlife") for q in queries)
+    assert any("travel vlog" in q for q in queries)
+    assert any("food" in q for q in queries)
+    assert any("hidden gems offbeat" in q for q in queries)
+    assert any("culture history" in q for q in queries)
+    assert all("nightlife" not in q for q in queries)
 
 
 def test_build_queries_falls_back_when_no_vibes() -> None:
@@ -138,7 +143,8 @@ def test_build_queries_works_for_any_destination() -> None:
     signals = extract_signals(trip)
     queries = _build_queries(trip, signals)
     assert all("Reykjavik, Iceland" in q for q in queries)
-    assert any("northern lights" in q for q in queries)
+    assert 4 <= len(queries) <= 6
+    assert any("culture history" in q for q in queries)
 
 
 def test_build_query_back_compat_returns_first_query() -> None:

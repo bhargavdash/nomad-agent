@@ -34,7 +34,7 @@ from typing import Any, Literal
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, field_validator
 
-from app.llm.factory import get_llm
+from app.llm.factory import get_structured_llm
 from app.schemas import ResearchDiscovery, TripParams
 from app.signals import TravelSignals
 from app.skills import load_skill
@@ -372,11 +372,7 @@ async def _extract_via_llm(
     if not articles:
         return []
 
-    llm = get_llm("google_agent")
-    try:
-        structured = llm.with_structured_output(_BlogExtractionResult, method="json_mode")
-    except Exception:  # noqa: BLE001
-        structured = llm.with_structured_output(_BlogExtractionResult)
+    structured = get_structured_llm("google_agent", _BlogExtractionResult, method="json_mode")
 
     festival_line = (
         f"Active festivals during trip: {', '.join(signals.active_festivals)}\n"
@@ -433,11 +429,7 @@ async def _extract_anchors_via_llm(
     if not articles:
         return []
 
-    llm = get_llm("google_agent")
-    try:
-        structured = llm.with_structured_output(_AnchorExtractionResult, method="json_mode")
-    except Exception:  # noqa: BLE001
-        structured = llm.with_structured_output(_AnchorExtractionResult)
+    structured = get_structured_llm("google_agent", _AnchorExtractionResult, method="json_mode")
 
     user = (
         f"Destination: {destination}\n\n"

@@ -45,49 +45,43 @@ class Settings(BaseSettings):
     SUPABASE_IMAGE_BUCKET: str = "place-images"
 
     # --- Per-role LLM provider/model selection ---
-    LLM_YOUTUBE_PROVIDER: str = "groq"
-    LLM_YOUTUBE_MODEL: str = "qwen/qwen3.8-27b"
+    # Gemini API is the sole provider (gemini-3.5-flash-lite for fast
+    # extraction/classification & fallback; gemini-helium for synthesis,
+    # refine, geo planning, and trending).
+    LLM_YOUTUBE_PROVIDER: str = "google"
+    LLM_YOUTUBE_MODEL: str = "gemini-3.5-flash-lite"
     # Long-form YouTube agent: same defaults as Shorts; override per-env if a
     # bigger model is justified for the longer transcript context.
-    LLM_YOUTUBE_LONGFORM_PROVIDER: str = "groq"
-    LLM_YOUTUBE_LONGFORM_MODEL: str = "qwen/qwen3.8-27b"
-    LLM_REDDIT_PROVIDER: str = "groq"
-    LLM_REDDIT_MODEL: str = "qwen/qwen3.8-27b"
-    LLM_GOOGLE_PROVIDER: str = "groq"
-    LLM_GOOGLE_MODEL: str = "qwen/qwen3.8-27b"
-    # Synthesizer: quality-critical. Cerebras gpt-oss-120b (structured JSON,
-    # ~120B) with Groq openai/gpt-oss-120b fallback. qwen-3.8-27b is the
-    # Cerebras default for smaller structured calls (geo / trending).
-    LLM_SYNTH_PROVIDER: str = "cerebras"
-    LLM_SYNTH_MODEL: str = "gpt-oss-120b"
-    LLM_SYNTH_FALLBACK_PROVIDER: str = "groq"
-    LLM_SYNTH_FALLBACK_MODEL: str = "openai/gpt-oss-120b"
-    # Cerebras' free tier can queue at peak hours and block a request. Bound the
-    # wait so a queue-block surfaces as a timeout *exception* — which the
-    # synthesizer's get_structured_llm fallback routes to Groq — instead of
-    # hanging the user's request. A normal synth call completes in well under
-    # this budget; if it doesn't, we'd rather fall back than wait.
-    LLM_CEREBRAS_TIMEOUT_SECONDS: float = 45.0
-    LLM_CEREBRAS_MAX_RETRIES: int = 1
+    LLM_YOUTUBE_LONGFORM_PROVIDER: str = "google"
+    LLM_YOUTUBE_LONGFORM_MODEL: str = "gemini-3.5-flash-lite"
+    LLM_REDDIT_PROVIDER: str = "google"
+    LLM_REDDIT_MODEL: str = "gemini-3.5-flash-lite"
+    LLM_GOOGLE_PROVIDER: str = "google"
+    LLM_GOOGLE_MODEL: str = "gemini-3.5-flash-lite"
+    # Synthesizer & Refiner: quality-critical structured itinerary generation.
+    LLM_SYNTH_PROVIDER: str = "google"
+    LLM_SYNTH_MODEL: str = "gemini-helium"
+    LLM_SYNTH_FALLBACK_PROVIDER: str = "google"
+    LLM_SYNTH_FALLBACK_MODEL: str = "gemini-3.5-flash-lite"
+    # Gemini runtime tuning (timeout, retries, and thinking levels).
+    LLM_GOOGLE_TIMEOUT_SECONDS: float = 60.0
+    LLM_GOOGLE_MAX_RETRIES: int = 2
+    LLM_GOOGLE_SYNTH_THINKING_LEVEL: str = "low"
+    LLM_GOOGLE_FAST_THINKING_LEVEL: str = "minimal"
     # Tiny LLM call used only when the keyword-based region map misses; one
     # cached call per destination, ~50 tokens out. Cheap model is fine.
-    LLM_SIGNALS_CLASSIFIER_PROVIDER: str = "groq"
-    LLM_SIGNALS_CLASSIFIER_MODEL: str = "qwen/qwen3.8-27b"
+    LLM_SIGNALS_CLASSIFIER_PROVIDER: str = "google"
+    LLM_SIGNALS_CLASSIFIER_MODEL: str = "gemini-3.5-flash-lite"
     # Geo city-circuit picker (Milestone D) — small output (ordered city list).
-    LLM_GEO_PLANNER_PROVIDER: str = "cerebras"
-    LLM_GEO_PLANNER_MODEL: str = "qwen-3.8-27b"
+    LLM_GEO_PLANNER_PROVIDER: str = "google"
+    LLM_GEO_PLANNER_MODEL: str = "gemini-helium"
     # SA-8 trending agent — single seasonal call producing 10 India + 10
     # international destinations with blurbs.
-    LLM_TRENDING_PROVIDER: str = "cerebras"
-    LLM_TRENDING_MODEL: str = "qwen-3.8-27b"
+    LLM_TRENDING_PROVIDER: str = "google"
+    LLM_TRENDING_MODEL: str = "gemini-helium"
 
-    # --- Provider API keys (optional — only checked when used) ---
-    GROQ_API_KEY: str = ""
-    OPENAI_API_KEY: str = ""
-    ANTHROPIC_API_KEY: str = ""
+    # --- Provider API key ---
     GEMINI_API_KEY: str = ""
-    TOGETHER_API_KEY: str = ""
-    CEREBRAS_API_KEY: str = ""
 
     # Optional: observability. Set LANGSMITH_TRACING=true + LANGSMITH_API_KEY to
     # get full per-call traces (incl. token counts + latency) in LangSmith.

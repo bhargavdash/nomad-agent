@@ -42,7 +42,7 @@ from typing import Any, Literal
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, field_validator
 
-from app.llm.factory import get_llm
+from app.llm.factory import get_structured_llm
 from app.schemas import ResearchDiscovery, TripParams
 from app.signals import TravelSignals
 from app.skills import load_skill
@@ -550,16 +550,8 @@ async def _extract_via_llm(
     if not posts:
         return []
 
-    llm = get_llm("reddit_agent")
-    # `json_mode` instead of the default function-calling: smaller Groq models
-    # (e.g. llama-3.1-8b-instant) regularly emit malformed function-call args
-    # that Groq's API 400s on before we ever see them. JSON mode returns the
-    # raw model JSON string, which our Pydantic coercion validators can heal.
-    try:
-        structured = llm.with_structured_output(_ExtractionResult, method="json_mode")
-    except Exception:  # noqa: BLE001
-        # Provider doesn't support method kwarg → fall back to default.
-        structured = llm.with_structured_output(_ExtractionResult)
+    # Unified structured output via get_structured_llm() (native json_schema on Gemini).
+    structured = get_structured_llm("reddit_agent", _ExtractionResult, method="json_mode")
 
     festival_line = (
         f"Active festivals during trip: {', '.join(signals.active_festivals)}\n"

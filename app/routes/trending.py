@@ -1,7 +1,7 @@
 """POST /agent/trending-refresh — fire-and-forget seasonal trending refresh.
 
 Called by nomad-api when its cache for the current season key is missing.
-Runs `generate_trending()` (a single Cerebras Qwen call) and upserts the
+Runs `generate_trending()` (a single Gemini call) and upserts the
 result into Supabase's `trending_cache` table. Returns 202 immediately —
 the Node API serves the previously-cached row in the meantime.
 """

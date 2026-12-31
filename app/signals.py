@@ -1002,7 +1002,7 @@ async def _classify_destination_via_llm(
     """
     from pydantic import BaseModel, Field
 
-    from app.llm.factory import get_llm
+    from app.llm.factory import get_structured_llm
 
     class _Classification(BaseModel):
         region: Literal[
@@ -1033,11 +1033,9 @@ async def _classify_destination_via_llm(
     try:
         from langchain_core.messages import HumanMessage, SystemMessage
 
-        llm = get_llm("signals_classifier")
-        try:
-            structured = llm.with_structured_output(_Classification, method="json_mode")
-        except Exception:  # noqa: BLE001
-            structured = llm.with_structured_output(_Classification)
+        structured = get_structured_llm(
+            "signals_classifier", _Classification, method="json_mode"
+        )
         logger.info(
             "[LLM] signals_classifier: classifying region/hemisphere for dest=%r", destination
         )
@@ -1063,7 +1061,7 @@ async def enrich_anchor_hints(signals: TravelSignals, destination: str) -> None:
     from pydantic import BaseModel
     from langchain_core.messages import HumanMessage, SystemMessage
 
-    from app.llm.factory import get_llm
+    from app.llm.factory import get_structured_llm
 
     dest_key = destination.strip().lower()
     if dest_key in _LLM_ANCHOR_CACHE:
@@ -1088,11 +1086,7 @@ async def enrich_anchor_hints(signals: TravelSignals, destination: str) -> None:
         "and architectural icons. Use their common English names."
     )
     try:
-        llm = get_llm("signals_classifier")
-        try:
-            structured = llm.with_structured_output(_AnchorList, method="json_mode")
-        except Exception:  # noqa: BLE001
-            structured = llm.with_structured_output(_AnchorList)
+        structured = get_structured_llm("signals_classifier", _AnchorList, method="json_mode")
         logger.info("[LLM] anchor_hints: fetching 5-6 landmarks for dest=%r", destination)
         result = await structured.ainvoke(
             [SystemMessage(content=system), HumanMessage(content=user)]

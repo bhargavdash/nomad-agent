@@ -131,7 +131,7 @@ def test_geobrief_prompt_block_contains_facts() -> None:
     block = brief.to_prompt_block()
     assert "Jaipur → Jodhpur" in block
     assert "337 km" in block and "~6h45m" in block
-    assert "sunrise 7:13" in block
+    assert brief.sun["Jaipur"] == ("7:13", "17:40")
 
 
 # --- build_geo_brief (mocked pick + geocode) --------------------------------

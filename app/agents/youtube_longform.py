@@ -57,7 +57,7 @@ from app.agents.youtube_shorts import (
     _format_videos_for_pass1,
     _validate_and_dedupe,
 )
-from app.llm.factory import get_llm
+from app.llm.factory import get_structured_llm
 from app.schemas import ResearchDiscovery, TripParams
 from app.signals import TravelSignals
 from app.tools.youtube import (
@@ -250,8 +250,7 @@ async def _enrich_with_transcripts(videos: list[YouTubeShort]) -> list[YouTubeSh
 async def _pass1_extract_batch(
     trip_params: TripParams, batch: list[YouTubeShort], offset: int
 ) -> list[_PlaceMention]:
-    llm = get_llm("youtube_longform_agent")
-    structured = llm.with_structured_output(_Pass1Output)
+    structured = get_structured_llm("youtube_longform_agent", _Pass1Output)
     dest_tokens = _destination_tokens(trip_params.destination)
     skip_list = ", ".join(sorted(t.title() for t in dest_tokens)) or "—"
     user = (
@@ -315,8 +314,7 @@ async def _pass2_synthesize(
 ) -> list[_ExtractedDiscovery]:
     if not clusters:
         return []
-    llm = get_llm("youtube_longform_agent")
-    structured = llm.with_structured_output(_ExtractionResult)
+    structured = get_structured_llm("youtube_longform_agent", _ExtractionResult)
     festival_line = (
         f"Active festivals during trip: {', '.join(signals.active_festivals)}\n"
         if signals.active_festivals

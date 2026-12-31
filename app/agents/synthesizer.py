@@ -22,7 +22,7 @@ Strategy (matches AI_INTEGRATION_PLAN.md §4.4 + Sprint 2 AI-6):
   • Fallback: if the LLM fails twice or input has < 3 discoveries, we emit
     a deterministic skeleton itinerary so the pipeline never crashes the
     end-to-end script.
-  • Default LLM: Anthropic Claude Sonnet (quality matters here).
+  • Default LLM: Gemini (`gemini-helium` primary → `gemini-3.5-flash-lite` fallback).
 
 Failure modes (all handled — synthesizer always returns a valid AIItinerary):
   - LLM call raises → retry once with a stricter prompt → fall back to skeleton.
@@ -583,7 +583,7 @@ async def _extract_via_llm(
     """Single LLM call. Returns None on error so caller can retry or fall back."""
     system, user = _build_prompt(trip_params, signals, candidates, target_counts, geo_brief)
     try:
-        # Cerebras-235B primary with Groq-70B fallback (see factory). Structured
+        # gemini-helium primary with gemini-3.5-flash-lite fallback (see factory).
         # output + provider fallback are composed in get_structured_llm.
         structured = get_structured_llm("synthesizer", _LLMItineraryDraft, method="json_mode")
         messages: list[Any] = [

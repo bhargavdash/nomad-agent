@@ -37,7 +37,7 @@ from typing import Any, Literal
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
-from app.llm.factory import get_llm
+from app.llm.factory import get_structured_llm
 from app.schemas import ResearchDiscovery, TripParams
 from app.signals import TravelSignals
 from app.skills import load_skill
@@ -447,8 +447,7 @@ async def _pass1_extract_batch(
     trip_params: TripParams, batch: list[YouTubeShort], offset: int
 ) -> list[_PlaceMention]:
     """Run Pass 1 on a single batch of videos. Returns mentions or [] on error."""
-    llm = get_llm("youtube_agent")
-    structured = llm.with_structured_output(_Pass1Output)
+    structured = get_structured_llm("youtube_agent", _Pass1Output)
 
     dest_tokens = _destination_tokens(trip_params.destination)
     skip_list = ", ".join(sorted(t.title() for t in dest_tokens)) or "—"
@@ -683,8 +682,7 @@ async def _pass2_synthesize(
     """Pass 2 — turn clusters into final discoveries."""
     if not clusters:
         return []
-    llm = get_llm("youtube_agent")
-    structured = llm.with_structured_output(_ExtractionResult)
+    structured = get_structured_llm("youtube_agent", _ExtractionResult)
 
     festival_line = (
         f"Active festivals during trip: {', '.join(signals.active_festivals)}\n"

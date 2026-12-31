@@ -149,12 +149,15 @@ def test_build_queries_uses_plain_hidden_gems_off_peak() -> None:
     assert any("hidden gems" in q.lower() and "avoid tourists" not in q.lower() for q in queries)
 
 
-def test_build_queries_includes_first_vibe_and_season() -> None:
+def test_build_queries_includes_broad_angles_and_season() -> None:
+    # L0 broad-mode: queries are vibe-agnostic (user vibe applied at read time
+    # by pool_filter.py), while destination + season signals stay in the pool.
     trip = _trip(vibes=["adventure"])
     signals = extract_signals(trip)
     queries = _build_queries(trip, signals)
-    assert any(q.endswith("adventure") for q in queries)
+    assert any("things to do activities" in q for q in queries)
     assert any("monsoon" in q for q in queries)
+    assert all("adventure" not in q for q in queries)
 
 
 def test_build_query_subreddit_pairs_caps_size() -> None:
