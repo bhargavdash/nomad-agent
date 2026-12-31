@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 
 logging.basicConfig(
     level=logging.INFO,
@@ -29,14 +28,7 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# CORS: open by default — service is intended to be private behind Node.
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Internal backend service behind nomad-api; direct browser requests are not accepted.
 
 app.include_router(research_router)
 app.include_router(refine_router)

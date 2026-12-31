@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hmac
+
 from fastapi import Header, HTTPException, status
 
 from app.config import settings
@@ -25,7 +27,7 @@ def verify_internal_secret(authorization: str | None = Header(default=None)) -> 
         )
 
     token = authorization.split(" ", 1)[1].strip()
-    if token != settings.INTERNAL_AGENT_SECRET:
+    if not hmac.compare_digest(token, settings.INTERNAL_AGENT_SECRET):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid internal secret.",
