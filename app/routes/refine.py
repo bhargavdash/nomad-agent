@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, status
 from fastapi.responses import JSONResponse
 
 from app.agents.refiner import itinerary_from_wire, run_refiner
-from app.auth import verify_internal_secret
+from app.auth import should_run_sync, verify_internal_secret
 from app.cache import get_cached_research
 from app.db import supabase_writer
 from app.pool_filter import filter_pool_for_user
@@ -105,7 +105,17 @@ async def _refine_and_persist(body: RefineRequest) -> None:
     status_code=status.HTTP_202_ACCEPTED,
     dependencies=[Depends(verify_internal_secret)],
 )
-async def trigger_refine(body: RefineRequest, background_tasks: BackgroundTasks) -> JSONResponse:
+async def trigger_refine(
+    body: RefineRequest,
+    background_tasks: BackgroundTasks,
+    x_cloudtasks_taskname: str | None = Header(default=None, alias="X-CloudTasks-TaskName"),
+) -> JSONResponse:
+    if should_run_sync(x_cloudtasks_taskname):
+        await _refine_and_persist(body)
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={"completed": True, "trip_id": body.trip_id, "mode": "refine"},
+        )
     background_tasks.add_task(_refine_and_persist, body)
     return JSONResponse(
         status_code=status.HTTP_202_ACCEPTED,

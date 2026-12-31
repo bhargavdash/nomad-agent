@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     INTERNAL_AGENT_SECRET: str = ""
+    # Execution mode for /agent/{research,refine,trending-refresh}:
+    #   "auto"       — run inline (200) when called by Cloud Tasks
+    #                  (X-CloudTasks-TaskName header present), BackgroundTasks (202) otherwise.
+    #   "sync"       — always run inline and return 200.
+    #   "background" — always use FastAPI BackgroundTasks and return 202.
+    AGENT_EXECUTION_MODE: str = "auto"
 
     # --- Cache (Milestone C) ---
     # Redis connection. Empty → caching is DISABLED and the pipeline runs cold

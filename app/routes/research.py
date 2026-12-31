@@ -6,10 +6,10 @@ import asyncio
 import logging
 import time
 
-from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, status
 from fastapi.responses import JSONResponse
 
-from app.auth import verify_internal_secret
+from app.auth import should_run_sync, verify_internal_secret
 from app.db import supabase_writer
 from app.graph.pipeline import run_pipeline
 from app.images import resolve_and_store_itinerary_images
@@ -229,9 +229,20 @@ async def _run_and_persist(trip_params: TripParams) -> None:
     dependencies=[Depends(verify_internal_secret)],
 )
 async def trigger_research(
-    trip_params: TripParams, background_tasks: BackgroundTasks
+    trip_params: TripParams,
+    background_tasks: BackgroundTasks,
+    x_cloudtasks_taskname: str | None = Header(default=None, alias="X-CloudTasks-TaskName"),
 ) -> JSONResponse:
-    """Accept a trip, kick off the pipeline in a background task, return 202."""
+    """Accept a trip; run inline (200) for Cloud Tasks or in background (202) locally."""
+    if should_run_sync(x_cloudtasks_taskname):
+        await _run_and_persist(trip_params)
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "completed": True,
+                "trip_id": trip_params.trip_id,
+            },
+        )
     background_tasks.add_task(_run_and_persist, trip_params)
     return JSONResponse(
         status_code=status.HTTP_202_ACCEPTED,

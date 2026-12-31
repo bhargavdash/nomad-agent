@@ -16,7 +16,7 @@ COPY app/ ./app/
 # Put the venv on PATH so uvicorn is found without "uv run"
 ENV PATH="/app/.venv/bin:$PATH"
 
-EXPOSE 8000
+EXPOSE 8080
 
-# Railway injects $PORT; fall back to 8000 for local docker run.
-CMD ["/bin/sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Cloud Run injects $PORT; fall back to 8080 for local docker run.
+CMD ["/bin/sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --timeout-keep-alive 300"]

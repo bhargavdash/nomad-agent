@@ -176,3 +176,21 @@ async def set_cached_geocode(query: str, latlng: tuple[float, float]) -> None:
         await client.set(_geo_key(query), f"{latlng[0]},{latlng[1]}", ex=_GEOCODE_TTL_SECONDS)
     except Exception as e:  # noqa: BLE001
         logger.warning("cache.geo set failed query=%r: %s", query, e)
+
+
+# ---------------------------------------------------------------------------
+# Keep-alive / health probe (prevents Upstash free-tier inactivity deletion)
+# ---------------------------------------------------------------------------
+
+
+async def ping() -> str:
+    """Issue a lightweight Redis PING and return 'ok', 'disabled', or 'error'."""
+    client = _get_client()
+    if client is None:
+        return "disabled"
+    try:
+        ok = await client.ping()
+        return "ok" if ok else "error"
+    except Exception as e:  # noqa: BLE001
+        logger.warning("cache.ping failed: %s", e)
+        return "error"

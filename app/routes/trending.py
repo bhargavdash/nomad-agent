@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -20,7 +20,7 @@ from app.agents.trending import (
     current_season_key,
     generate_trending,
 )
-from app.auth import verify_internal_secret
+from app.auth import should_run_sync, verify_internal_secret
 from app.db import supabase_writer
 from app.images import resolve_and_store_trending_images
 
@@ -63,6 +63,7 @@ async def _run_refresh(season: Season, year: int, season_key: str) -> None:
 async def trigger_trending_refresh(
     req: TrendingRefreshRequest | None,
     background_tasks: BackgroundTasks,
+    x_cloudtasks_taskname: str | None = Header(default=None, alias="X-CloudTasks-TaskName"),
 ) -> JSONResponse:
     body = req or TrendingRefreshRequest()
 
@@ -89,6 +90,15 @@ async def trigger_trending_refresh(
         year = body.year or _current_year()
         season_key = f"{season}-{year}"
 
+    if should_run_sync(x_cloudtasks_taskname):
+        await _run_refresh(season, year, season_key)
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "completed": True,
+                "season_key": season_key,
+            },
+        )
     background_tasks.add_task(_run_refresh, season, year, season_key)
     return JSONResponse(
         status_code=status.HTTP_202_ACCEPTED,

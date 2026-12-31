@@ -14,6 +14,7 @@ logging.basicConfig(
 
 # Import routers AFTER logging.basicConfig so logging is configured before any
 # transitive module-level logger setup runs. (E402 is intentional here.)
+from app import cache  # noqa: E402
 from app.observability import configure_observability  # noqa: E402
 from app.routes.refine import router as refine_router  # noqa: E402
 from app.routes.research import router as research_router  # noqa: E402
@@ -36,5 +37,8 @@ app.include_router(trending_router)
 
 
 @app.get("/agent/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok", "service": "nomad-agent"}
+async def health(redis: bool = False) -> dict[str, str]:
+    payload: dict[str, str] = {"status": "ok", "service": "nomad-agent"}
+    if redis:
+        payload["redis"] = await cache.ping()
+    return payload
